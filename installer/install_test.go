@@ -27,6 +27,7 @@ func TestMain(m *testing.M) {
 			return 1
 		}
 		defer os.RemoveAll(dir)
+		backupConfigDir = func() (string, error) { return filepath.Join(dir, "backup-config"), nil }
 		hostFileOps = filepath.Join(dir, fileOpsName)
 		cmd := exec.Command("cc", "-std=c99", "-Wall", "-Wextra", "-Werror", "-o", hostFileOps, "native/fileops.c")
 		if out, err := cmd.CombinedOutput(); err != nil {
@@ -118,7 +119,9 @@ func (f shellFixture) run(command string, input []byte, _ int) ([]byte, error) {
 	}
 	if command == "/bin/sh -s" {
 		input = bytes.ReplaceAll(input, []byte(root), []byte(f.dir))
-		input = bytes.ReplaceAll(input, []byte(`"$ops"`), []byte("test_fileops"))
+		for _, operation := range []string{"check", "move", "unlock"} {
+			input = bytes.ReplaceAll(input, []byte(`"$ops" `+operation), []byte("test_fileops "+operation))
+		}
 		guard := ""
 		if f.failMapRename {
 			guard = `case "$1:$2:$3" in move:*/new-MhdMaps:*/Plugins/MhdMaps) return 1;; esac; `

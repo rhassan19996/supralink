@@ -1,4 +1,4 @@
-"""Exercise the two release commands against isolated dashboard payloads."""
+"""Exercise the release commands against isolated dashboard payloads."""
 from pathlib import Path, PureWindowsPath
 import shutil
 import subprocess
@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 
 class DashboardPackageTest(unittest.TestCase):
-    commands = ("package-dashboard.py", "package-windows.py")
+    commands = ("package-dashboard.py", "package-windows.py", "package-macos.py")
 
     def setUp(self):
         root = Path(__file__).resolve().parents[1]

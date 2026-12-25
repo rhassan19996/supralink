@@ -23,6 +23,7 @@ type outcome struct {
 	GatewayWarning                                    string `json:",omitempty"`
 	State, Message, Head, Gateway, Local, Fingerprint string
 	BackupPath                                        string `json:",omitempty"`
+	LocalBackupPath                                   string `json:",omitempty"`
 	Firmware                                          string `json:",omitempty"`
 	Display                                           string `json:",omitempty"`
 	AppHash, CoreHash                                 string
@@ -162,8 +163,13 @@ func perform(in request, build dashboardBuild) (response outcome) {
 		return outcome{State: "checked", Message: message, GatewayWarning: warning,
 			Head: target.Head, Local: target.Local, Gateway: target.Gateway, Fingerprint: observed}
 	}
-	backup, err := installWithProgress(runner, build.source, ip, result.screen, false, in.progress, selection...)
+	var localBackup string
+	backup, err := installWithBackup(runner, build.source, ip, result.screen, false, in.progress, func(path string) { localBackup = path }, selection...)
 	response = installationOutcome(backup, err)
+	response.LocalBackupPath = localBackup
+	if localBackup != "" {
+		response.Message += " Verified laptop backup: " + localBackup
+	}
 	if err == nil && warning != "" {
 		response.Message += " Wrote the default gateway " + ip + "."
 	}

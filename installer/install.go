@@ -561,6 +561,10 @@ func install(r remoteRunner, source fs.FS, gateway string, screen panel, recover
 }
 
 func installWithProgress(r remoteRunner, source fs.FS, gateway string, screen panel, recoverLock bool, progress func(int, string), selection ...plugin) (string, error) {
+	return installWithBackup(r, source, gateway, screen, recoverLock, progress, nil, selection...)
+}
+
+func installWithBackup(r remoteRunner, source fs.FS, gateway string, screen panel, recoverLock bool, progress func(int, string), saved func(string), selection ...plugin) (string, error) {
 	if progress == nil {
 		progress = func(int, string) {}
 	}
@@ -618,6 +622,15 @@ func installWithProgress(r remoteRunner, source fs.FS, gateway string, screen pa
 		return "", err
 	}
 	tx := root + "/GaugeDeck-" + hex.EncodeToString(nonce[:])
+	progress(22, "Saving all plugin files and settings to this laptop")
+	localBackup, err := savePluginBackup(r, tx, entries)
+	if err != nil {
+		return "", fmt.Errorf("required laptop backup failed; installation stopped: %w", err)
+	}
+	if saved != nil {
+		saved(localBackup)
+	}
+	progress(24, "Laptop backup verified")
 	if _, err := r.run("umask 077; mkdir "+tx+" && chmod 755 "+tx, nil, 512); err != nil {
 		return "", err
 	}
@@ -990,6 +1003,7 @@ for entry in $apps; do
         *) test -x "$live/$worker" || fail "Published $app is missing its executable worker." ;;
     esac
 done
+: > "$tx/committed" || fail 'Could not record the committed installation.'
 done_ok=1
 `)
 	return script.Bytes()
