@@ -231,6 +231,10 @@ SupraLink was laid out for the Supra and reads the Supra's engine computer. The 
 
 **Test on Linux.** Run `bash tools/test-host.sh` with GCC, G++, Python 3 with Pillow, zlib development files and loopback access. It builds the host worker and exercises failover, recovery, tires, replay, local CDS pedals and both dashboard renderers.
 
+**Apple Silicon Mac installer.** The existing browser interface can be packaged as a macOS arm64 app with `python3 tools/package-macos.py --payload installer/payload/SupraLink`. It preserves the existing native payload checks and adds mandatory verified laptop backups before installation. Mac support and NBTevo_T23235J remain experimental. See [the Mac build, test and restore guide](macos/README.md).
+
+**Enable SSH from macOS.** The [Bavarian SSH Client](https://ssh.bavarian-aa.uk/) now has a native macOS download, so a Windows PC is not required for this step. Download [bavarian-ssh-client-macos.zip](https://ssh.bavarian-aa.uk/downloads/bavarian-ssh-client-macos.zip), verify its SHA-256 (`bbf622cd8a216f461c0a92d7bf9fb2edbe178dba9ae404c95cc8763de5e881f1`), unzip it and open `bavarian-ssh-client.app`. If macOS blocks it, Control-click the app and choose **Open**, or run `xattr -dr com.apple.quarantine bavarian-ssh-client.app` from the extracted directory. Connect the Mac directly to the car with ENET, temporarily disconnect Wi-Fi, VPNs and other network adapters if discovery fails, leave **SSH IP** blank, choose **Enable SSH**, and wait for confirmation. SSH is temporary and ends when iDrive reboots; enable it again before another compatibility check or update.
+
 [Polling rates by dashboard page](docs/DASHBOARD_POLLING.md) lists the fixed targets, measured MOST reply gaps and freshness rules.
 
 **Testing dashboard builds.** In the Windows installer, choose **Refresh releases**, select a published version and choose **Download for offline use**. To test a trusted dashboard ZIP from `tools/package-dashboard.py`, choose **Add local build…**. Check the selected build before installing. See the [Windows installation guide](docs/INSTALL.md#1-prepare-at-home) for startup and offline behavior.

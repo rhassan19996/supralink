@@ -91,6 +91,7 @@ def test_release_ui():
             page.locator("#next").click()
             page.locator("#next").click()
             expect(page.locator("#meter")).to_be_visible()
+            expect(page.locator("#quit")).to_be_disabled()
             posted = checks[-1].request.post_data_json
             assert posted["Gateway"] == "" and posted["Head"] == check_result["Head"]
             assert "GatewayWarning" not in posted
@@ -108,9 +109,11 @@ def test_release_ui():
         # receipt, including the only displayed copy of the backup path.
         begin_install()
         backup = "/var/opt/hmi/data/ID5/GaugeDeck-0123456789abcdef"
+        local_backup = "/Users/driver/Library/Application Support/SupraLink/Backups/GaugeDeck-0123456789abcdef-fixture"
         receipt = "SupraLink installed. Save your backup path: " + backup
         expect(page.locator("#verified")).to_be_hidden()
-        checks.pop().fulfill(json={"State": "installed", "Message": receipt, "BackupPath": backup})
+        checks.pop().fulfill(json={"State": "installed", "Message": receipt, "BackupPath": backup,
+                                  "LocalBackupPath": local_backup})
         expect(dialog).to_be_hidden()
         chart_response.update(ChartDigest="chart-e", Message="Download the offline files again for v2.")
         charts.pop().fulfill(json=chart_response)
@@ -120,11 +123,18 @@ def test_release_ui():
         expect(page.locator("dialog[open] #verified")).to_be_visible()
         expect(page.locator("#detailsTitle")).to_have_text("SupraLink installed")
         expect(page.locator("dialog[open] #backup")).to_have_text(backup)
+        expect(page.locator("#localBackup")).to_have_text(local_backup)
         for width, height in [(1104, 781), (736, 510), (550, 390)]:
             page.set_viewport_size({"width": width, "height": height})
             for selector in ("#verified", "#closeDetails", "#receipt li:last-child", "#backup", "#done"):
                 expect(page.locator(selector)).to_be_in_viewport(ratio=1)
-            expect(page.locator("#paging")).to_be_hidden()
+            # Backup paths may occupy another receipt page on small screens.
+            if page.locator("#paging").is_visible():
+                page.locator("#nextPage").click()
+                expect(page.locator("#localBackup")).to_be_in_viewport(ratio=1)
+                page.locator("#prevPage").click()
+            else:
+                expect(page.locator("#localBackup")).to_be_in_viewport(ratio=1)
             assert page.evaluate("""() => [document.documentElement, document.querySelector('#details')]
                 .every(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)""")
         page.set_viewport_size({"width": 1104, "height": 781})
@@ -196,6 +206,10 @@ def test_release_ui():
         checks.pop().fulfill(json=check_result)
         expect(install).to_be_enabled()
         expect(page.locator("#vehicleDetails")).to_be_hidden()
+        page.route("**/app/quit", lambda route: route.fulfill(json={"Result": "Installer closed."}))
+        page.locator("#quit").click()
+        expect(page.locator("#vehicleStatus")).to_have_text("Installer closed. You can close this browser tab.")
+        expect(install).to_be_disabled()
         browser.close()
 
 

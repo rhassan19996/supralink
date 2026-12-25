@@ -118,7 +118,7 @@ dialog .actions{justify-content:flex-end}
 #receipt li{display:grid;grid-template-columns:1.55rem 1fr;gap:.75rem;margin:0;padding:0;align-items:start}
 #receipt li+li{margin-top:.8rem}
 #receipt li::before{counter-increment:step;content:counter(step);display:grid;place-items:center;border-radius:50%;background:var(--field);color:var(--accent);height:1.55rem;font-size:.85rem;font-weight:650}
-.backup-line{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.7rem .9rem;align-items:center}
+.backup-line{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.7rem .9rem;align-items:center;break-inside:avoid}
 .backup-line strong{color:var(--muted);display:block;font-size:.82rem;margin-bottom:.15rem}
 @media(max-height:540px),(max-width:600px){
   .result .dialog-head{gap:.7rem;padding-bottom:.6rem}
@@ -203,6 +203,7 @@ li::marker{color:var(--accent);font-weight:600}
   </svg>SupraLink <span>Installer</span></h1>
   <a href="https://github.com/kchan438/supralink" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
   <button id="readNotice" hidden class="link" data-view="noticePage">SupraLink is free</button>
+  <button id="quit" class="link">Quit</button>
 </header>
 <aside class="free-notice" aria-labelledby="freeNoticeTitle">
 <p><strong id="freeNoticeTitle">SupraLink is free for the Supra community.</strong> This entire app is free to install and use. Please don't pay for it. If you already paid, please ask for a refund and email <a href="mailto:supralinkgithub@gmail.com?subject=SupraLink%20was%20sold%20to%20me">supralinkgithub@gmail.com</a> to tell us which organization charged you. You'll find everything you need to get SupraLink running in your car at <a href="https://github.com/kchan438/supralink" target="_blank" rel="noopener noreferrer">SupraLink on GitHub</a>.</p>
@@ -338,6 +339,10 @@ li::marker{color:var(--accent);font-weight:600}
       <div class="value-line backup-line">
         <div><strong>Save your backup path</strong><code id="backup"></code></div>
         <button data-copy="backup" aria-label="Copy backup path">Copy</button>
+      </div>
+      <div class="value-line backup-line" id="localBackupLine" hidden>
+        <div><strong>Verified backup on this laptop</strong><code id="localBackup"></code></div>
+        <button data-copy="localBackup" aria-label="Copy laptop backup path">Copy</button>
       </div>
     </section>
     <section id="failure" hidden>
@@ -495,6 +500,7 @@ function controls() {
   $('releaseState').hidden = !!file;
   $('vehicleState').hidden = !$('hashResult').hidden;
   $('settings').disabled = busy;
+  $('quit').disabled = busy || !!preparing;
   $('download').disabled = busy || !!preparing || !online.some(r=>r.ID===selected);
   $('download').textContent = file && !file.Local ? 'Download again' : 'Download for offline use';
   const changingReleases = !!preparing && preparing!=='chart';
@@ -507,6 +513,18 @@ function controls() {
   $('connection').inert = busy;
 }
 const changedInputs = 'Dashboard or compatibility chart changed. Check compatibility again.';
+$('quit').onclick=async()=>{
+  if(busy || preparing)return;
+  busy=true;controls();
+  try {
+    const result=await post('quit',{}).then(r=>r.json());
+    if(result.Message)throw new Error(result.Message);
+    displayStatus('vehicleStatus','Installer closed. You can close this browser tab.');
+  } catch(error){
+    busy=false;controls();
+    displayStatus('vehicleStatus',error.message,'fail');
+  }
+};
 function clearCheck(reason='') {
   ++checkVersion;
   // A background refresh invalidates pending approvals. Keep completed
@@ -760,6 +778,8 @@ async function run(request, version=checkVersion) {
     dismiss();
     if(r.State==='installed'){
       $('backup').textContent=r.BackupPath || r.Message;
+      $('localBackup').textContent=r.LocalBackupPath || '';
+      $('localBackupLine').hidden=!r.LocalBackupPath;
       openDetails('receipt');
     }
   } catch(e){

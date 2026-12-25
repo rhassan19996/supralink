@@ -46,6 +46,7 @@ jobs:
       - run: go -C installer mod download
       - run: python3 tests/test_scanner_catalog.py
       - run: python3 tests/test_dashboard_package.py
+      - run: python3 tests/test_macos_package.py
       - run: python3 -m unittest discover -s tests -p test_swipe_widget.py
       - name: Check dashboard update packaging
         run: python3 tools/package-dashboard.py --payload installer/payload/SupraLink
@@ -54,3 +55,18 @@ jobs:
         run: python3 tools/package-nbtapps.py --payload installer/payload/SupraLink --version 0.0.0-ci --commit "$GITHUB_SHA"
       - name: Test installer and verify Windows x64 and ARM64 packages
         run: python3 tools/package-windows.py --payload installer/payload/SupraLink
+
+  macos-installer:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: installer/go.mod
+          cache-dependency-path: installer/go.sum
+      - run: go -C installer mod download
+      - name: Test and verify the Apple Silicon app package
+        run: python3 tools/package-macos.py --payload installer/payload/SupraLink
